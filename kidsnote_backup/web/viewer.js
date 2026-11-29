@@ -545,7 +545,8 @@ function initFilesModal() {
       drawMonths(list, owner);
     }
 
-    body.replaceChildren(where, used, months);
+    // 가장 많이 찾는 '월별 사진·영상 받기'를 맨 위에, 폴더 위치 안내는 그 아래에
+    body.replaceChildren(months, used, where);
   }
 
   document.querySelector("#open-files").addEventListener("click", () => open(filesOwner));

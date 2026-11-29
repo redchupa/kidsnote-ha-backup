@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.6
+
+- The 💾 백업·사진 받기 dialog now shows monthly photo/video downloads first; the folder-location guide moved below. The dialog title matches the button.
+
 ## 0.5.5
 
 - Merged the two download entry points into one: the header button is now **💾 백업·사진 받기** and opens the same dialog (folder location, usage, monthly photo/video ZIPs). The separate "📦 사진·영상 월별로 받기" button in the 알림장/앨범 lists was removed.
