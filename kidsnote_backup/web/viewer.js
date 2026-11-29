@@ -462,11 +462,33 @@ function initFilesModal() {
   const dialog = document.querySelector("#files-dialog");
   const body = document.querySelector("#files-body");
   let loadToken = 0;
+  let monthsToken = 0;
+
+  // A sync can start while the dialog is open; check right before each download so
+  // the browser never saves a failed (409) response.
+  async function download(event, url) {
+    event.preventDefault();
+    let info;
+    try {
+      info = await get("backup/status", {});
+      updateBackupButton(info);
+    } catch {
+      info = lastBackupInfo;
+    }
+    const readiness = filesReadiness(info);
+    if (!readiness.ready) {
+      showToast(readiness.reason);
+      return;
+    }
+    location.href = url;
+  }
 
   async function drawMonths(container, owner) {
+    const token = ++monthsToken;
     container.replaceChildren(element("p", "setting-hint", "목록을 불러오는 중이에요."));
     try {
       const data = await get("media-months", { owner });
+      if (token !== monthsToken) return;
       if (!data.months.length) {
         container.replaceChildren(message("아직 받을 수 있는 사진·영상이 없어요."));
         return;
@@ -479,14 +501,16 @@ function initFilesModal() {
         if (entry.videos) parts.push("영상 " + entry.videos + "개");
         parts.push(formatBytes(entry.bytes));
         info.append(element("strong", "", monthLabel(entry.month)), element("span", "setting-hint", parts.join(" · ")));
-        const download = link("받기", "./media-month/" + encodeURIComponent(owner) + "/" + encodeURIComponent(entry.month), "primary-btn month-download");
-        download.setAttribute("download", "");
-        download.setAttribute("aria-label", monthLabel(entry.month) + " 사진·영상 받기");
-        row.append(info, download);
+        const url = "./media-month/" + encodeURIComponent(owner) + "/" + encodeURIComponent(entry.month);
+        const downloadLink = link("받기", url, "primary-btn month-download");
+        downloadLink.setAttribute("download", "");
+        downloadLink.setAttribute("aria-label", monthLabel(entry.month) + " 사진·영상 받기");
+        downloadLink.addEventListener("click", event => download(event, url));
+        row.append(info, downloadLink);
         return row;
       }));
     } catch {
-      container.replaceChildren(message("목록을 불러오지 못했어요. 잠시 후 다시 열어 주세요."));
+      if (token === monthsToken) container.replaceChildren(message("목록을 불러오지 못했어요. 잠시 후 다시 열어 주세요."));
     }
   }
 
@@ -564,7 +588,7 @@ function initFilesModal() {
     months.append(element("h3", "setting-label", "📦 월별 사진·영상 받기"));
     if (readiness.partial) {
       months.append(element("p", "setting-hint files-note",
-        "최근 백업에서 일부 파일을 받지 못했어요. 지금 받으면 백업된 사진·영상만 들어가고, 빠진 파일은 다음 백업 때 다시 받아요."));
+        "최근 동기화에서 일부 파일을 받지 못했어요. 지금 받으면 백업된 사진·영상만 들어가고, 빠진 파일은 다음 동기화 때 다시 받아요."));
     }
     months.append(element("p", "setting-hint",
       "앨범과 알림장의 사진·영상을 한 달씩 묶어 원본 그대로 받아요. 파일 이름이 날짜로 시작해서 받은 뒤에도 순서대로 정리돼요. " +

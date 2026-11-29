@@ -73,7 +73,7 @@ PC의 Chrome 또는 Edge에서 진행합니다.
 
 앱 컨테이너의 `/config/backup`에 저장합니다. Home Assistant의 미디어 메뉴나 파일 에디터에서는 이 폴더가 보이지 않습니다. PC에서 파일을 열려면 Home Assistant에 **Samba share** 앱을 설치하고, 앱의 **구성** 탭에서 사용자 이름과 비밀번호를 정한 뒤 시작합니다. Windows 파일 탐색기 주소창에 `\\<Home Assistant IP>\addon_configs\<저장소-ID>_kidsnote_backup\backup`(예: `\\192.168.1.118\addon_configs\ecc229a5_kidsnote_backup\backup`)을 넣고, 로그인 창에는 Samba share 구성에서 정한 사용자 이름과 비밀번호를 입력합니다(Home Assistant 로그인 계정과 다릅니다). Mac은 Finder의 **이동 → 서버에 연결**에 `smb://<Home Assistant IP>/addon_configs`를 넣습니다. Samba share 버전에 따라 공유 이름이 `app_configs`일 수 있습니다.
 
-첫 백업이 끝난 뒤(백업이 진행 중이 아닐 때) 보관함 화면 위쪽의 **💾 백업** 버튼을 누르면 지금 접속한 Home Assistant 주소로 만든 이 설치의 실제 폴더 주소(복사 버튼 포함), 저장된 사진·영상 수와 용량, 남은 공간을 볼 수 있습니다. 같은 창에서 아이별·월별로 사진·영상을 원본 그대로 ZIP으로 받을 수 있습니다. 파일 이름은 `날짜_앨범/알림장_원래이름` 형식이라 받은 뒤에도 날짜순으로 정리됩니다. Home Assistant의 미디어 메뉴나 파일 에디터에서는 이 폴더가 보이지 않습니다.
+첫 백업이 끝난 뒤(동기화가 진행 중이 아닐 때) 보관함 화면 위쪽의 **💾 백업** 버튼을 누르면 지금 접속한 Home Assistant 주소로 만든 이 설치의 실제 폴더 주소(복사 버튼 포함), 저장된 사진·영상 수와 용량, 남은 공간을 볼 수 있습니다. 같은 창에서 아이별·월별로 사진·영상을 원본 그대로 ZIP으로 받을 수 있습니다. 파일 이름은 `날짜_앨범/알림장_원래이름` 형식이라 받은 뒤에도 날짜순으로 정리됩니다. Home Assistant의 미디어 메뉴나 파일 에디터에서는 이 폴더가 보이지 않습니다.
 
 ```text
 backup/

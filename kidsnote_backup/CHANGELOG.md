@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.10
+
+- 통계분석 no longer uses a report's last-edit time as its upload time, so a report corrected days later is not flagged as a late upload.
+- The monthly 받기 buttons re-check the sync state right before downloading; if a sync started while the dialog was open, they show a message instead of saving a failed download.
+- Switching children quickly in the 💾 백업 dialog can no longer show another child's months.
+- Home notes can't be saved for future dates; the ZIP file name again replaces backslashes in a child's name.
+- Remaining "백업" wording for syncing changed to "동기화".
+
 ## 0.5.9
 
 - Renamed **지금 백업** to **지금 동기화** and its settings section to **동기화**, so it isn't confused with the **💾 백업** download button. Its states, toasts and server messages use the same wording.

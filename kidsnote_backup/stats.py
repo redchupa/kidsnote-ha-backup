@@ -42,7 +42,9 @@ _NOISE = re.compile(r"[\W_]+", re.UNICODE)
 
 def uploaded_at(item) -> datetime | None:
     """When Kidsnote's server recorded the report (KST), if a time is known."""
-    for key in ("created", "date_created", "modified"):
+    # Only creation times. ``modified`` is the last edit, so a typo fixed days later would
+    # look like a late upload and unfairly flag the teacher.
+    for key in ("created", "date_created"):
         value = item.get(key)
         if not isinstance(value, str) or len(value) <= 10:
             continue

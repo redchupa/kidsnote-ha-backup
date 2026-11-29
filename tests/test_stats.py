@@ -90,6 +90,15 @@ class StatsTest(unittest.TestCase):
         self.assertEqual(result["timing"]["timed"], 0)
         self.assertIsNone(result["timing"]["baseline"])
 
+    def test_edit_time_is_not_an_upload_time(self):
+        # A typo fixed days later must not read as a late upload.
+        item = {"date_written": "2026-11-20", "modified": "2026-11-24T21:00:00+09:00",
+                "content": "수정된 알림장", "author": {"type": "teacher"}}
+        result = stats.analyze([("reports/1/1", item, "수정된 알림장", date(2026, 11, 20))],
+                               today=self.today, days=90)
+        self.assertEqual(result["timing"]["timed"], 0)
+        self.assertEqual(result["timing"]["flagged"], [])
+
 
 class LifeAndPhotoTest(unittest.TestCase):
     def test_life_trend_flags_bad_week(self):
@@ -163,6 +172,7 @@ class StatsEndpointTest(unittest.TestCase):
             self.assertEqual(detail["home_note"]["memo"], "팔에 멍")
             self.assertEqual(client.get("/api/stats?days=30", **kwargs).json["notes"][0]["date"], day)
             for bad in ({"owner": "1", "date": "2026-02-30", "flags": []},
+                        {"owner": "1", "date": (today + timedelta(days=2)).isoformat(), "memo": "미래"},
                         {"owner": "1", "date": day, "flags": ["nope"]},
                         {"owner": "1", "date": day, "memo": "가" * 1001}):
                 self.assertEqual(client.post("/api/home-notes", json=bad, **kwargs).status_code, 400)

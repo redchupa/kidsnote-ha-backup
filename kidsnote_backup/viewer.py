@@ -419,7 +419,8 @@ def save_note(root, payload):
             or any(flag not in HOME_FLAGS for flag in flags) or len(memo) > MAX_MEMO):
         abort(400)
     try:
-        date.fromisoformat(day)
+        if date.fromisoformat(day) > supplies.today_kst():
+            abort(400)
     except ValueError:
         abort(400)
     memo = memo.strip()
@@ -884,7 +885,8 @@ def create_app(root, proxy="172.30.32.2", backup_controller=None):
         if not isinstance(payload, dict):
             abort(400)
         key, reviewed = payload.get("key"), payload.get("reviewed")
-        if not isinstance(key, str) or not key.startswith("reports/") or meta_path(root, key) is None                 or type(reviewed) is not bool:
+        if (not isinstance(key, str) or not key.startswith("reports/") or meta_path(root, key) is None
+                or type(reviewed) is not bool):
             abort(400)
         return {"reviewed": update_reviewed(root, key, reviewed)}
 
@@ -943,7 +945,7 @@ def create_app(root, proxy="172.30.32.2", backup_controller=None):
         files = [(path, safe_zip_name(f"{day.isoformat()}_{label}_{name}", path.name, used), day)
                  for day, label, path, name in entries]
         child = plain(read_json(root / "children" / owner / "profile.json").get("name"))
-        child = re.sub(r'[<>:"/\|?*\x00-\x1f\s]+', "_", child).strip("_")[:20]
+        child = re.sub(r'[<>:"/\\|?*\x00-\x1f\s]+', "_", child).strip("_")[:20]
         name = f"{child + '_' if child else ''}{month}_사진영상.zip"
         response = Response(stream_zip(files), mimetype="application/zip", direct_passthrough=True)
         response.headers["Content-Disposition"] = (
