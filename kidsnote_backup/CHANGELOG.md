@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.7
+
+- **💾 백업·사진 받기** now opens only after the first full backup has finished and while no backup is running; otherwise it is dimmed and explains why. The server refuses monthly ZIP downloads in the same cases (HTTP 409), so a ZIP never misses files that are still downloading. After a partial run that follows a successful backup, downloads stay available with a note.
+- Moved **지금 백업** from the header into **⚙ 설정**, with a short note that backups already run once a day.
+- Toast messages now appear above open dialogs instead of behind their backdrop.
+
 ## 0.5.6
 
 - The 💾 백업·사진 받기 dialog now shows monthly photo/video downloads first; the folder-location guide moved below. The dialog title matches the button.

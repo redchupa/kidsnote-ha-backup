@@ -16,7 +16,6 @@
         <p id="backup-status" aria-live="polite"></p>
       </div>
       <div class="masthead-actions">
-        <button type="button" id="backup-now" class="action-btn" hidden>지금 백업</button>
         <button type="button" id="open-files" class="action-btn" aria-haspopup="dialog" title="저장 위치 · 사용량 · 사진·영상 월별로 받기">
           <span aria-hidden="true">💾</span>
           <span>백업·사진 받기</span>
@@ -52,6 +51,14 @@
         <button type="button" class="close-btn" id="close-settings" aria-label="닫기">✕</button>
       </header>
       <div class="modal-body">
+        <div class="setting-group" id="backup-setting" hidden>
+          <span class="setting-label">백업</span>
+          <div class="backup-now-row">
+            <button type="button" id="backup-now" class="action-btn">지금 백업</button>
+          </div>
+          <p class="setting-hint">백업은 하루 한 번 자동으로 실행돼요. 새 알림장이나 사진을 바로 받아야 할 때만 눌러 주세요.</p>
+        </div>
+
         <div class="setting-group">
           <label class="setting-label" for="setting-title">보관함 이름</label>
           <div class="title-input-row">

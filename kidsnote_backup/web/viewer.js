@@ -86,6 +86,10 @@ function message(text) {
 
 function showToast(text) {
   const node = document.querySelector("#toast");
+  // A modal dialog sits in the browser's top layer, above everything in <body>.
+  // Put the toast inside the open dialog so it isn't hidden behind the backdrop.
+  const host = document.querySelector("dialog[open]") || document.body;
+  if (node.parentElement !== host) host.append(node);
   node.textContent = text;
   node.hidden = false;
   clearTimeout(toastTimer);
@@ -181,15 +185,41 @@ function setStatus(status, running = false, progress = null, nextRun = 0) {
     [formatted ? "마지막 완료 " + formatted : "", state].filter(Boolean).join(" · ");
 }
 
+// Photo downloads open only once a full backup has finished and none is running,
+// so a month's ZIP never misses files that are still being downloaded.
+function filesReadiness(info) {
+  if (!info) return { ready: false, reason: "백업 상태를 확인하는 중이에요. 잠시 후 다시 눌러 주세요." };
+  if (info.running) return { ready: false, reason: "지금 백업 중이에요. 백업이 끝나면 사진을 받을 수 있어요." };
+  if (!info.status?.last_success_at) return { ready: false, reason: "첫 백업이 끝나면 사진을 받을 수 있어요." };
+  return { ready: true, partial: info.status?.state === "partial" };
+}
+
+function updateFilesButton(info) {
+  const btn = document.querySelector("#open-files");
+  if (!btn) return;
+  const state = filesReadiness(info);
+  btn.classList.toggle("is-busy", !state.ready);
+  if (state.ready) {
+    btn.removeAttribute("aria-disabled");
+    btn.title = "저장 위치 · 사용량 · 사진·영상 월별로 받기";
+  } else {
+    btn.setAttribute("aria-disabled", "true");
+    btn.title = state.reason;
+  }
+}
+
 function updateBackupButton(info) {
   lastBackupInfo = info;
+  updateFilesButton(info);
   const btn = document.querySelector("#backup-now");
   if (!btn) return;
+  const group = document.querySelector("#backup-setting");
   if (!info.can_trigger) {
-    btn.hidden = true;
+    if (group) group.hidden = true;
+    setStatus(info.status, info.running, info.progress, info.next_run);
     return;
   }
-  btn.hidden = false;
+  if (group) group.hidden = false;
   btn.disabled = false;
   const inCooldown = info.cooldown_until && info.cooldown_until * 1000 > Date.now();
   const initialPending = !info.status?.last_success_at;
@@ -461,6 +491,11 @@ function initFilesModal() {
   }
 
   async function open(preferredOwner = "") {
+    const readiness = filesReadiness(lastBackupInfo);
+    if (!readiness.ready) {
+      showToast(readiness.reason);
+      return;
+    }
     const token = ++loadToken;
     body.replaceChildren(element("p", "setting-hint", "백업 파일 정보를 불러오는 중이에요."));
     if (!dialog.open) dialog.showModal();
@@ -527,6 +562,10 @@ function initFilesModal() {
     // 3. Monthly download
     const months = element("section", "setting-group");
     months.append(element("h3", "setting-label", "📦 월별 사진·영상 받기"));
+    if (readiness.partial) {
+      months.append(element("p", "setting-hint files-note",
+        "최근 백업에서 일부 파일을 받지 못했어요. 지금 받으면 백업된 사진·영상만 들어가고, 빠진 파일은 다음 백업 때 다시 받아요."));
+    }
     months.append(element("p", "setting-hint",
       "앨범과 알림장의 사진·영상을 한 달씩 묶어 원본 그대로 받아요. 파일 이름이 날짜로 시작해서 받은 뒤에도 순서대로 정리돼요. " +
       "한 달씩 나눠 받으면 중간에 끊겨도 그 달만 다시 받으면 돼요."));

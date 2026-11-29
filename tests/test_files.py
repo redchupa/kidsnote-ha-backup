@@ -40,6 +40,8 @@ class BackupFilesTest(unittest.TestCase):
                                    {"file": "plan.pdf", "original_name": "plan.pdf"}],
             "_comments": [{"_local_attachments": [{"file": "d.jpg"}]}],
         }), encoding="utf-8")
+        (self.root / "status.json").write_text(
+            '{"state": "success", "last_success_at": "2026-11-28T10:00:00+00:00"}', encoding="utf-8")
         self.client = create_app(self.root).test_client()
 
     def get(self, path):
@@ -90,6 +92,23 @@ class BackupFilesTest(unittest.TestCase):
         self.assertEqual(self.get("/media-month/7/2026-13").status_code, 404)
         self.assertEqual(self.get("/media-month/x/2026-10").status_code, 404)
         self.assertEqual(self.client.get("/media-month/7/2026-10").status_code, 403)
+
+    def test_month_zip_waits_for_a_finished_backup(self):
+        (self.root / "status.json").write_text('{"state": "running"}', encoding="utf-8")
+        response = self.get("/media-month/7/2026-10")
+        self.assertEqual(response.status_code, 409)
+        self.assertIn("첫 백업", response.json["message"])
+
+        class Running:
+            def snapshot(self):
+                return {"running": True}
+
+        (self.root / "status.json").write_text('{"last_success_at": "2026-11-28T10:00:00+00:00"}', encoding="utf-8")
+        busy = create_app(self.root, backup_controller=Running()).test_client()
+        response = busy.get("/media-month/7/2026-10", headers={"X-Remote-User-Groups": "system-admin"},
+                            environ_overrides={"REMOTE_ADDR": "172.30.32.2"})
+        self.assertEqual(response.status_code, 409)
+        self.assertIn("백업 중", response.json["message"])
 
     def test_zip_names_are_deduplicated(self):
         used = set()
