@@ -35,6 +35,7 @@ let lastBackupInfo = null;
 let toastTimer = null;
 let hideCompletedSupplies = false;
 let showReviewedFlags = false;
+let openFilesDialog = () => {};
 
 // Lightbox state
 let lightboxItems = [];
@@ -359,6 +360,163 @@ function initSettingsModal() {
   });
 }
 
+// ------------------------------------------------------------------ Backup files (위치 안내 · 월별 받기)
+
+function formatBytes(bytes) {
+  if (bytes === null || bytes === undefined) return "—";
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  let value = bytes;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  return (unit >= 2 ? value.toFixed(value < 10 ? 1 : 0) : Math.round(value)) + " " + units[unit];
+}
+
+function monthLabel(month) {
+  const [year, num] = month.split("-");
+  return year + "년 " + Number(num) + "월";
+}
+
+function copyBox(text, label) {
+  const box = element("div", "copy-box");
+  const code = element("code", "copy-text", text);
+  const copy = button("복사", async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(label + "를 복사했어요.");
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(code);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      showToast("선택된 글자를 길게 눌러 복사해 주세요.");
+    }
+  }, "secondary-btn copy-btn");
+  box.append(code, copy);
+  return box;
+}
+
+function initFilesModal() {
+  const dialog = document.querySelector("#files-dialog");
+  const body = document.querySelector("#files-body");
+  let loadToken = 0;
+
+  async function drawMonths(container, owner) {
+    container.replaceChildren(element("p", "setting-hint", "목록을 불러오는 중이에요."));
+    try {
+      const data = await get("media-months", { owner });
+      if (!data.months.length) {
+        container.replaceChildren(message("아직 받을 수 있는 사진·영상이 없어요."));
+        return;
+      }
+      container.replaceChildren(...data.months.map(entry => {
+        const row = element("div", "month-row");
+        const info = element("div", "month-info");
+        const parts = [];
+        if (entry.photos) parts.push("사진 " + entry.photos + "장");
+        if (entry.videos) parts.push("영상 " + entry.videos + "개");
+        parts.push(formatBytes(entry.bytes));
+        info.append(element("strong", "", monthLabel(entry.month)), element("span", "setting-hint", parts.join(" · ")));
+        const download = link("받기", "./media-month/" + encodeURIComponent(owner) + "/" + encodeURIComponent(entry.month), "primary-btn month-download");
+        download.setAttribute("download", "");
+        download.setAttribute("aria-label", monthLabel(entry.month) + " 사진·영상 받기");
+        row.append(info, download);
+        return row;
+      }));
+    } catch {
+      container.replaceChildren(message("목록을 불러오지 못했어요. 잠시 후 다시 열어 주세요."));
+    }
+  }
+
+  async function open(preferredOwner = "") {
+    const token = ++loadToken;
+    body.replaceChildren(element("p", "setting-hint", "백업 파일 정보를 불러오는 중이에요."));
+    if (!dialog.open) dialog.showModal();
+    let data;
+    try {
+      data = await get("storage", {});
+    } catch {
+      if (token === loadToken) body.replaceChildren(message("정보를 불러오지 못했어요. 잠시 후 다시 열어 주세요."));
+      return;
+    }
+    if (token !== loadToken) return;
+
+    // 1. Where the files are
+    const folder = data.folder || "<저장소-ID>_kidsnote_backup";
+    const where = element("section", "setting-group");
+    where.append(element("h3", "setting-label", "📁 저장 위치"));
+    where.append(element("p", "setting-hint",
+      "사진·영상·알림장은 Home Assistant 안의 이 앱 전용 폴더에 원본 그대로 저장돼요. " +
+      "HA의 '미디어'나 '파일 에디터' 메뉴는 이 폴더를 보여주지 않아서 거기서는 보이지 않아요."));
+    where.append(copyBox("\\\\homeassistant\\app_configs\\" + folder + "\\backup", "폴더 주소"));
+    const steps = element("ol", "files-steps");
+    for (const text of [
+      "Home Assistant에 'Samba share' 앱을 설치하고 시작해요. (설정 → 앱 → 앱 설치)",
+      "Windows는 파일 탐색기 주소창에, Mac은 Finder의 '이동 → 서버에 연결'에 위 주소를 넣어요. Mac은 smb://homeassistant.local/app_configs 처럼 적어요.",
+      "예전 Samba share 버전에서는 공유 이름이 app_configs 대신 addon_configs예요. 열리지 않으면 바꿔서 넣어 보세요.",
+      "homeassistant로 연결되지 않으면 주소의 'homeassistant' 대신 Home Assistant의 IP 주소(예: 192.168.0.10)를 넣어 보세요.",
+    ]) steps.append(element("li", "", text));
+    where.append(steps);
+    if (!data.folder) {
+      where.append(element("p", "setting-hint",
+        "폴더 이름의 앞부분(저장소 ID)은 설치한 저장소마다 달라요. app_configs(또는 addon_configs)를 열면 '_kidsnote_backup'으로 끝나는 폴더가 하나 있어요."));
+    }
+    where.append(element("p", "setting-hint",
+      "이 폴더는 Home Assistant 백업에도 함께 들어가요. 가족 사진이 담겨 있으니 공유 폴더 접근 권한을 꼭 관리해 주세요."));
+
+    // 2. How much is stored
+    const usage = data.usage;
+    const used = element("section", "setting-group");
+    used.append(element("h3", "setting-label", "📊 저장된 양"));
+    const facts = element("dl", "files-usage");
+    for (const [label, value] of [
+      ["사진", usage.photos.toLocaleString() + "장"],
+      ["영상", usage.videos.toLocaleString() + "개"],
+      ["기타 파일", usage.files.toLocaleString() + "개"],
+      ["사용 중", formatBytes(usage.bytes)],
+      ["남은 공간", formatBytes(usage.free)],
+    ]) {
+      const fact = element("div");
+      fact.append(element("dt", "", label), element("dd", "", value));
+      facts.append(fact);
+    }
+    used.append(facts);
+
+    // 3. Monthly download
+    const months = element("section", "setting-group");
+    months.append(element("h3", "setting-label", "📦 월별 사진·영상 받기"));
+    months.append(element("p", "setting-hint",
+      "앨범과 알림장의 사진·영상을 한 달씩 묶어 원본 그대로 받아요. 파일 이름이 날짜로 시작해서 받은 뒤에도 순서대로 정리돼요. " +
+      "한 달씩 나눠 받으면 중간에 끊겨도 그 달만 다시 받으면 돼요."));
+    const list = element("div", "month-list");
+    if (!data.owners.length) {
+      months.append(message("아직 백업된 사진·영상이 없어요."));
+    } else {
+      const owner = data.owners.some(entry => entry.id === preferredOwner) ? preferredOwner : data.owners[0].id;
+      if (data.owners.length > 1) {
+        const select = element("select");
+        fillSelect(select, data.owners.map(entry => ({ id: entry.id, name: entry.name || "ID " + entry.id })), owner);
+        select.addEventListener("change", () => drawMonths(list, select.value));
+        months.append(field("아이", select));
+      }
+      months.append(list);
+      drawMonths(list, owner);
+    }
+
+    body.replaceChildren(where, used, months);
+  }
+
+  document.querySelector("#open-files").addEventListener("click", () => open());
+  document.querySelector("#close-files").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("click", event => {
+    if (event.target === dialog) dialog.close();
+  });
+  return open;
+}
+
 // ------------------------------------------------------------------ Lightbox modal
 
 function initLightbox() {
@@ -529,7 +687,12 @@ async function renderList(kind, params, signal) {
   }
 
   const fragment = document.createDocumentFragment();
-  fragment.append(element("h2", "", labels[kind]), row, element("p", "result-count", data.total + "건"));
+  const countLine = element("div", "result-line");
+  countLine.append(element("p", "result-count", data.total + "건"));
+  if (kind === "albums" || kind === "reports") {
+    countLine.append(button("📦 사진·영상 월별로 받기", () => openFilesDialog(filters.owner), "tool-link"));
+  }
+  fragment.append(element("h2", "", labels[kind]), row, countLine);
   if (data.items.length) {
     const grid = element("div", "grid");
     grid.append(...data.items.map(item => card(item, kind)));
@@ -1611,6 +1774,7 @@ async function render(moveFocus = true) {
 
 loadCachedSettings();
 initSettingsModal();
+openFilesDialog = initFilesModal();
 initLightbox();
 
 document.querySelector("#backup-now").addEventListener("click", triggerManualBackup);

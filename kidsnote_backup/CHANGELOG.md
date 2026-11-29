@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.3
+
+- Added a **💾 백업 파일** (backup files) button to the archive:
+  - Shows this installation's exact backup folder path (from the add-on hostname) with a copy button, Samba steps for Windows and Mac, and why the folder isn't visible in Home Assistant's Media or File editor.
+  - Shows photo, video and other file counts, used size and free space (scan cached for 10 minutes).
+  - Lists each child's photos and videos by month and downloads a month as one original-quality ZIP, named `날짜_앨범/알림장_원래이름` so files stay in date order.
+- Monthly ZIPs are streamed in 1 MB chunks without temp files, and ZIP64 is used only for files over 4 GB so built-in unzip tools on Windows and macOS can open them.
+- Added a "📦 사진·영상 월별로 받기" shortcut to the 알림장 and 앨범 tabs.
+
 ## 0.5.2
 
 - Reorganized the 통계분석 tab in the order parents use it: summary cards (tap to jump), 하원 후 기록, 아이 컨디션 변화, 한 번 더 살펴볼 알림장 (upload-time chart folded inside), 사진이 뜸했던 기간, 알림장 문장 살펴보기 (folded).

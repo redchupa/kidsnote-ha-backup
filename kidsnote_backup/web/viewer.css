@@ -793,6 +793,29 @@ dialog.lightbox::backdrop { background: rgba(6, 8, 15, .92); }
   .hour-chart { height: 8.5rem; gap: 1px; }
 }
 
+/* Backup files dialog */
+.files-modal { max-width: min(94vw, 40rem); }
+.files-modal h3.setting-label { margin: 0; }
+.copy-box { display: flex; gap: .5rem; align-items: stretch; }
+.copy-text {
+  flex: 1; min-width: 0; padding: .55rem .7rem; border: 1px solid var(--line); border-radius: var(--radius-ctrl);
+  background: var(--paper); font-size: .85rem; overflow-wrap: anywhere; user-select: all;
+  /* Korean UI fonts draw \ as ₩; a Latin monospace keeps the path readable. */
+  font-family: Consolas, "SF Mono", Menlo, "Courier New", monospace;
+}
+.copy-btn { flex: 0 0 auto; }
+.files-steps { margin: 0; padding-left: 1.2rem; display: grid; gap: .3rem; font-size: .88rem; }
+.files-usage { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.2rem, 1fr)); gap: .5rem; margin: 0; }
+.files-usage div { padding: .55rem .7rem; border: 1px solid var(--line); border-radius: var(--radius-ctrl); background: var(--paper); }
+.files-usage dt { font-size: .78rem; color: var(--muted); }
+.files-usage dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.month-list { display: grid; }
+.month-row { display: flex; align-items: center; justify-content: space-between; gap: .8rem; padding: .6rem 0; border-bottom: 1px solid var(--line); }
+.month-row:last-child { border-bottom: 0; }
+.month-info { display: grid; min-width: 0; }
+.month-download { display: inline-grid; place-items: center; min-height: 40px; padding: 0 1rem; text-decoration: none; flex: 0 0 auto; border: 1px solid var(--brand); border-radius: var(--radius-ctrl); }
+.result-line { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; }
+
 @media print {
   :root, :root[data-theme] {
     color-scheme: light !important;

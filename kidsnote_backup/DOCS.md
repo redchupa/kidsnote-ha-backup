@@ -73,6 +73,8 @@ PC의 Chrome 또는 Edge에서 진행합니다.
 
 앱 컨테이너의 `/config/backup`에 저장합니다. Windows에서 파일을 복사하려면 Home Assistant의 Samba share 앱에서 `app_configs` 공유를 활성화하고 파일 탐색기에서 `\\homeassistant\app_configs`로 접속합니다. 호스트 이름이 다르면 Home Assistant의 IP 주소를 사용하세요. 이전 Samba에서는 공유 이름이 `addon_configs`일 수 있습니다. 이 공유 안의 키즈노트 앱 폴더 `<저장소-ID>_kidsnote_backup/backup`을 엽니다.
 
+보관함 화면 위쪽의 **💾 백업 파일** 버튼을 누르면 이 설치의 실제 폴더 주소(복사 버튼 포함), 저장된 사진·영상 수와 용량, 남은 공간을 볼 수 있습니다. 같은 창에서 아이별·월별로 사진·영상을 원본 그대로 ZIP으로 받을 수 있습니다. 파일 이름은 `날짜_앨범/알림장_원래이름` 형식이라 받은 뒤에도 날짜순으로 정리됩니다. Home Assistant의 미디어 메뉴나 파일 에디터에서는 이 폴더가 보이지 않습니다.
+
 ```text
 backup/
   status.json
@@ -101,7 +103,7 @@ Open **Configuration**, enter your Kidsnote username and password, save, and sta
 
 The first scheduled run starts within 30 minutes of startup. Each repeat run waits 24 hours by default, with up to 30 minutes added to stagger traffic. To back up selected children, enter their numeric Kidsnote IDs (for example, `1234567`) in **Child IDs**. After signing in, look for the `id` next to each child's `name` on the linked page, or read the ID next to their name in the archive's child filter after a backup. Leave the list blank to back up every linked child. [Kidsnote child IDs](https://www.kidsnote.com/api/v1/me/children/)
 
-Files are stored in the app's `/config/backup` directory. Open the app's folder in the Samba `app_configs` share (called `addon_configs` on older versions). Each item has metadata and local attachments. Reports, albums and notices also have a `note.txt`. Check `status.json` and the app log for run results. A partial run keeps completed downloads and retries missing files on the next run.
+Files are stored in the app's `/config/backup` directory. Open the app's folder in the Samba `app_configs` share (called `addon_configs` on older versions). The **💾 백업 파일** (backup files) button in the archive shows this installation's exact folder path, photo/video counts, size and free space, and lets you download each child's photos and videos as one original-quality ZIP per month. Each item has metadata and local attachments. Reports, albums and notices also have a `note.txt`. Check `status.json` and the app log for run results. A partial run keeps completed downloads and retries missing files on the next run.
 
 Open **Web UI** to browse reports, media and comments, search by text, and review supply requests and upcoming dates extracted from readable attachments and posts. The viewer requires an administrator account and Supervisor 2026.11.0 or later.
 

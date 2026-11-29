@@ -2,17 +2,22 @@
 from __future__ import annotations
 
 import json
+import os
 import re
+import shutil
+import socket
 import tempfile
+import time
 import zipfile
 from dataclasses import asdict
 from datetime import date, timedelta
 from functools import lru_cache
 from html.parser import HTMLParser
+from urllib.parse import quote
 from pathlib import Path
 from threading import Lock
 
-from flask import Flask, abort, request, send_file
+from flask import Flask, Response, abort, request, send_file
 from waitress import create_server
 
 from archive import write_json
@@ -49,6 +54,11 @@ HOME_FLAGS = {
 }
 STATE_LOCK = Lock()
 STATS_LOCK = Lock()
+STORAGE_LOCK = Lock()
+STORAGE_TTL = 600            # seconds a folder-size scan is reused
+HOST = re.compile(r"([a-z0-9]{1,40})-kidsnote-backup")
+MEDIA_KINDS = (("albums", "앨범"), ("reports", "알림장"))
+ZIP_CHUNK = 1024 * 1024
 IMAGE = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png",
          ".gif": "image/gif", ".webp": "image/webp", ".avif": "image/avif"}
 VIDEO = {".mp4": "video/mp4", ".mov": "video/quicktime", ".webm": "video/webm", ".m4v": "video/mp4"}
@@ -454,6 +464,105 @@ def safe_zip_name(label, fallback, used):
     return candidate
 
 
+def addon_folder(hostname=None):
+    """``a0d7b954-kidsnote-backup`` (container hostname) → ``a0d7b954_kidsnote_backup`` (addon_configs folder)."""
+    match = HOST.fullmatch(hostname if hostname is not None else socket.gethostname())
+    return f"{match.group(1)}_kidsnote_backup" if match else ""
+
+
+def scan_storage(root):
+    """Count and size every file under the archive (photos, videos, everything else)."""
+    counts = {"photos": 0, "videos": 0, "files": 0}
+    total = 0
+    for folder, _, names in os.walk(root):
+        for name in names:
+            suffix = Path(name).suffix.lower()
+            try:
+                total += (Path(folder) / name).stat().st_size
+            except OSError:
+                continue
+            counts["photos" if suffix in IMAGE else "videos" if suffix in VIDEO else "files"] += 1
+    try:
+        free = shutil.disk_usage(root).free
+    except OSError:
+        free = None
+    return {**counts, "bytes": total, "free": free}
+
+
+def media_entries(root, owner):
+    """Every backed-up photo and video of one child: (date, kind label, path, original name)."""
+    for kind, label in MEDIA_KINDS:
+        for key, path in records(root, kind):
+            if key.split("/")[1] != owner:
+                continue
+            item = read_json(path)
+            day = date_of(item) if item else None
+            if day is None:
+                continue
+            for entry in (item, *comments(item)):
+                for attachment, name in attachments(entry, path.parent):
+                    suffix = attachment.suffix.lower()
+                    if suffix in IMAGE or suffix in VIDEO:
+                        yield day, label, attachment, name
+
+
+def media_months(root, owner):
+    months = {}
+    for day, _, attachment, _ in media_entries(root, owner):
+        month = months.setdefault(day.strftime("%Y-%m"), {"photos": 0, "videos": 0, "bytes": 0})
+        month["videos" if attachment.suffix.lower() in VIDEO else "photos"] += 1
+        try:
+            month["bytes"] += attachment.stat().st_size
+        except OSError:
+            pass
+    return [{"month": month, **values} for month, values in sorted(months.items(), reverse=True)]
+
+
+class ZipSink:
+    """Write-only stream that hands finished ZIP bytes to the response as they are produced."""
+
+    def __init__(self):
+        self.parts = []
+
+    def write(self, data):
+        self.parts.append(bytes(data))
+        return len(data)
+
+    def flush(self):
+        pass
+
+    def drain(self):
+        data = b"".join(self.parts)
+        self.parts.clear()
+        return data
+
+
+def stream_zip(files):
+    """Yield a ZIP of ``(path, archive name, date)`` without a temp file or holding it in memory."""
+    sink = ZipSink()
+    with zipfile.ZipFile(sink, "w", compression=zipfile.ZIP_STORED, allowZip64=True) as bundle:
+        for path, arcname, day in files:
+            try:
+                source = path.open("rb")
+            except OSError:
+                continue
+            with source:
+                info = zipfile.ZipInfo(arcname, date_time=(day.year, day.month, day.day, 12, 0, 0))
+                info.compress_type = zipfile.ZIP_STORED
+                # A known size lets zipfile use ZIP64 only for files that need it, which keeps
+                # archives openable by built-in unzip tools (macOS Archive Utility, Explorer).
+                info.file_size = os.fstat(source.fileno()).st_size
+                with bundle.open(info, "w") as target:
+                    while chunk := source.read(ZIP_CHUNK):
+                        target.write(chunk)
+                        if data := sink.drain():
+                            yield data
+            if data := sink.drain():
+                yield data
+    if data := sink.drain():
+        yield data
+
+
 def item_fields(kind, data):
     if kind in ("menus", "reports"):
         values = MENU if kind == "menus" else LIFE
@@ -530,6 +639,7 @@ def create_app(root, proxy="172.30.32.2", backup_controller=None):
     app.json.ensure_ascii = False
     app.config["MAX_CONTENT_LENGTH"] = 16 * 1024
     stats_cache = {}
+    storage_cache = {}
 
     @app.before_request
     def ingress_only():
@@ -783,6 +893,58 @@ def create_app(root, proxy="172.30.32.2", backup_controller=None):
         payload = request.get_json(silent=True)
         notes = save_note(root, payload)
         return {"notes": [note_view(day, note) for day, note in sorted(notes.items(), reverse=True)[:MAX_NOTE_LIST]]}
+
+
+    @app.get("/api/storage")
+    def storage():
+        now = time.monotonic()
+        with STORAGE_LOCK:
+            cached = storage_cache.get("scan")
+            if cached and now - cached[0] < STORAGE_TTL:
+                usage = cached[1]
+            else:
+                usage = None
+        if usage is None:
+            usage = scan_storage(root)
+            with STORAGE_LOCK:
+                storage_cache["scan"] = (now, usage)
+        owners = sorted({key.split("/")[1] for kind, _ in MEDIA_KINDS for key, _ in records(root, kind)})
+        return {
+            "folder": addon_folder(),
+            "container_path": "/config/backup" if root == Path("/config/backup") else str(root),
+            "usage": usage,
+            "owners": [{"id": cid, "name": plain(read_json(root / "children" / cid / "profile.json").get("name"))}
+                       for cid in owners],
+        }
+
+    @app.get("/api/media-months")
+    def months_view():
+        owner = request.args.get("owner", "")
+        if not ID.fullmatch(owner):
+            abort(400)
+        return {"owner": owner, "months": media_months(root, owner)}
+
+    @app.get("/media-month/<owner>/<month>")
+    def media_month(owner, month):
+        if not ID.fullmatch(owner) or not MONTH.fullmatch(month):
+            abort(404)
+        entries = sorted(
+            (entry for entry in media_entries(root, owner) if entry[0].strftime("%Y-%m") == month),
+            key=lambda entry: (entry[0], entry[1], entry[2].parent.name, entry[2].name),
+        )
+        if not entries:
+            abort(404)
+        used = set()
+        files = [(path, safe_zip_name(f"{day.isoformat()}_{label}_{name}", path.name, used), day)
+                 for day, label, path, name in entries]
+        child = plain(read_json(root / "children" / owner / "profile.json").get("name"))
+        child = re.sub(r'[<>:"/\|?*\x00-\x1f\s]+', "_", child).strip("_")[:20]
+        name = f"{child + '_' if child else ''}{month}_사진영상.zip"
+        response = Response(stream_zip(files), mimetype="application/zip", direct_passthrough=True)
+        response.headers["Content-Disposition"] = (
+            f"attachment; filename=\"kidsnote_{month}.zip\"; filename*=UTF-8''{quote(name)}"
+        )
+        return response
 
     @app.get("/api/backup/status")
     def backup_status():
