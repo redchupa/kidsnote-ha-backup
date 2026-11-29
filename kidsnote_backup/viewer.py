@@ -930,8 +930,8 @@ def create_app(root, proxy="172.30.32.2", backup_controller=None):
             abort(404)
         running = backup_controller is not None and backup_controller.snapshot().get("running")
         if running or not read_json(root / "status.json").get("last_success_at"):
-            message = ("지금 백업 중이에요. 백업이 끝나면 사진을 받을 수 있어요." if running
-                       else "첫 백업이 끝나면 사진을 받을 수 있어요.")
+            message = ("지금 백업 중이에요. 백업이 끝나면 사진·영상을 받을 수 있어요." if running
+                       else "첫 백업이 끝나면 사진·영상을 받을 수 있어요.")
             return {"message": message}, 409
         entries = sorted(
             (entry for entry in media_entries(root, owner) if entry[0].strftime("%Y-%m") == month),

@@ -189,8 +189,8 @@ function setStatus(status, running = false, progress = null, nextRun = 0) {
 // so a month's ZIP never misses files that are still being downloaded.
 function filesReadiness(info) {
   if (!info) return { ready: false, reason: "백업 상태를 확인하는 중이에요. 잠시 후 다시 눌러 주세요." };
-  if (info.running) return { ready: false, reason: "지금 백업 중이에요. 백업이 끝나면 사진을 받을 수 있어요." };
-  if (!info.status?.last_success_at) return { ready: false, reason: "첫 백업이 끝나면 사진을 받을 수 있어요." };
+  if (info.running) return { ready: false, reason: "지금 백업 중이에요. 백업이 끝나면 사진·영상을 받을 수 있어요." };
+  if (!info.status?.last_success_at) return { ready: false, reason: "첫 백업이 끝나면 사진·영상을 받을 수 있어요." };
   return { ready: true, partial: info.status?.state === "partial" };
 }
 
