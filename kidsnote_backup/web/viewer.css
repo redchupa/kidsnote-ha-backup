@@ -420,7 +420,7 @@ button:not(:disabled):hover, summary:hover { background: var(--wash); }
 }
 .supplies-summary { font-size: .92rem; color: var(--muted); font-weight: 600; }
 .supplies-summary strong { color: var(--brand); }
-.toggle-label { display: inline-flex; align-items: center; gap: .45rem; font-size: .9rem; cursor: pointer; color: var(--ink); }
+.toggle-label { display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; font-size: .9rem; cursor: pointer; color: var(--ink); }
 
 .supply-entry {
   display: flex;
@@ -762,8 +762,8 @@ dialog.lightbox::backdrop { background: rgba(6, 8, 15, .92); }
 .bar-col { display: grid; grid-template-rows: 1.1rem 1fr 1.1rem; height: 100%; text-align: center; min-width: 0; --band: var(--brand); }
 .bar-track { display: flex; align-items: flex-end; height: 100%; }
 .bar-fill { display: block; width: 100%; border-radius: 3px 3px 0 0; background: var(--band); }
-.bar-count, .bar-label { font-size: .68rem; color: var(--muted); font-variant-numeric: tabular-nums; line-height: 1.1rem; overflow: hidden; white-space: nowrap; }
-.week-chart .bar-label { font-size: .6rem; }
+.bar-count, .bar-label { font-size: .75rem; color: var(--muted); font-variant-numeric: tabular-nums; line-height: 1.1rem; overflow: hidden; white-space: nowrap; }
+.week-chart .bar-label { font-size: .7rem; }
 .bar-col.is-rising { --band: #e08a1e; }
 .band-before, .band-after { --band: #c0607a; }
 .band-morning { --band: #8d7aa8; }
@@ -785,10 +785,14 @@ dialog.lightbox::backdrop { background: rgba(6, 8, 15, .92); }
 .stat-row:last-child { border-bottom: 0; }
 .flag-row .supply-meta { width: 100%; }
 .flag-row.is-reviewed { opacity: .55; }
-.review-check { display: inline-flex; align-items: center; gap: .3rem; margin-left: auto; font-size: .85rem; font-weight: 600; cursor: pointer; min-height: 32px; }
+.review-check { display: inline-flex; align-items: center; gap: .3rem; margin-left: auto; font-size: .85rem; font-weight: 600; cursor: pointer; min-height: 44px; padding-inline: .4rem; }
+.review-check input { width: 1.25rem; height: 1.25rem; }
 .reason-list { margin: .3rem 0 0; padding-left: 1.1rem; font-size: .86rem; color: var(--muted); }
 .rep-text { margin: .2rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.date-link { font-size: .8rem; }
+.date-link { display: inline-flex; align-items: center; min-height: 36px; padding-inline: .3rem; font-size: .85rem; }
+.stat-row > .supply-link { display: block; padding-block: .35rem; min-height: 36px; }
+/* Month shortcut links in the calendar day panel: large enough to tap on a phone. */
+.day-group > a.excerpt { display: inline-flex; align-items: center; min-height: 40px; }
 .pair-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; }
 .pair-row .supply-link { display: inline; }
 .pair-sep { color: var(--muted); }

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.6.0
+
+Lighter traffic to Kidsnote's servers for large numbers of installations:
+
+- **Restarts keep the schedule.** App updates and Home Assistant reboots no longer start a sync within two minutes. If the last completed sync is recent, the next run waits for its regular slot; an overdue run starts at a random time 1–30 minutes after startup. A failed or stopped run is still retried within 1–30 minutes.
+- **Old records are not re-requested weekly.** Only records from the last 30 days are re-checked once a week; older records are fetched again only when their edit time or comment count in the list changes.
+- **Past months are fetched once.** Schedule and temperature months that ended more than two months ago are skipped after a successful fetch (tracked in `_fetched_months.json`).
+- **Minimum interval of 6 hours.** `interval_hours` below 6 runs every 6 hours, with a log message.
+- **지금 동기화** is available 15 minutes after the previous sync finishes.
+
+Mobile and tests:
+
+- Larger touch targets on phones (통계분석 확인함 checks, report and date links, calendar "전체 보기" links, view switches) and larger chart labels.
+- Added server-load, security (admin-only Ingress on every endpoint, path traversal, input validation, headers, no markup injection) and mobile regression tests.
+
 ## 0.5.10
 
 - 통계분석 no longer uses a report's last-edit time as its upload time, so a report corrected days later is not flagged as a late upload.

@@ -23,8 +23,16 @@ from viewer import viewer_server
 
 LOG = logging.getLogger(__name__)
 BACKUP_SPREAD_SECONDS = 30 * 60
-STARTUP_STAGGER_SECONDS = 2 * 60
+# An app update restarts every installation that applies it. Overdue backups after a
+# restart are spread over half an hour instead of all hitting Kidsnote within minutes.
+STARTUP_STAGGER_SECONDS = 30 * 60
 INITIAL_STAGGER_SECONDS = 30
+# Kidsnote is shared by many families; backups more often than this add load without
+# bringing meaningfully fresher data. "지금 동기화" covers the rare urgent case.
+MIN_INTERVAL_HOURS = 6
+# "지금 동기화" right after a run would only re-list unchanged data.
+MANUAL_GAP_SECONDS = 15 * 60
+COMPLETED_STATES = ("success", "partial")
 
 
 def read_options(path: Path):
@@ -138,10 +146,11 @@ def notify_home_assistant(status):
 class BackupController:
     """Thread-safe bridge between the viewer UI and the backup scheduler."""
 
-    def __init__(self, pacer: RequestPacer):
+    def __init__(self, pacer: RequestPacer, last_finished: float = 0.0):
         self.pacer = pacer
         self.wake = Event()
         self._lock = Lock()
+        self.last_finished = last_finished
         self.running = False
         self.next_run = 0.0
         self.phase = ""
@@ -155,6 +164,8 @@ class BackupController:
     def set_running(self, value: bool):
         with self._lock:
             self.running = value
+            if not value:
+                self.last_finished = time.time()
             if value:
                 self.phase = ""
                 self.records = 0
@@ -211,6 +222,14 @@ class BackupController:
                     "cooldown_until": self.pacer.cooldown_until,
                     "message": f"키즈노트 서버 보호 대기 중입니다. 약 {remaining}분 후에 다시 시도할 수 있습니다.",
                 }
+            wait = self.last_finished + MANUAL_GAP_SECONDS - now
+            if wait > 0:
+                minutes = max(1, int(math.ceil(wait / 60)))
+                return 429, {
+                    "accepted": False,
+                    "reason": "recent",
+                    "message": f"방금 동기화를 마쳤어요. 약 {minutes}분 후에 다시 할 수 있어요.",
+                }
             self.wake.set()
             return 202, {"accepted": True, "message": "동기화를 시작합니다."}
 
@@ -222,6 +241,45 @@ def write_status(path, status):
     else:
         status["last_success_at"] = previous.get("last_success_at")
     write_json(path, status)
+
+
+def epoch(value) -> float:
+    """ISO time from status.json → epoch seconds (0 when missing or unreadable)."""
+    try:
+        moment = datetime.fromisoformat(str(value))
+    except ValueError:
+        return 0.0
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    return moment.timestamp()
+
+
+def effective_interval(hours: int) -> int:
+    if hours < MIN_INTERVAL_HOURS:
+        LOG.warning("interval_hours %d is below %d; using %d hours to keep Kidsnote traffic low.",
+                    hours, MIN_INTERVAL_HOURS, MIN_INTERVAL_HOURS)
+    return max(hours, MIN_INTERVAL_HOURS)
+
+
+def first_run_delay(status: dict, interval_hours: int, now: float, *, resuming: bool, has_login: bool) -> float:
+    """Seconds to wait before the first run after the app starts.
+
+    A restart (app update, Home Assistant reboot) keeps the regular schedule: if the last
+    run finished recently, wait for its next slot instead of syncing again right away.
+    """
+    if not has_login:
+        return 0.0
+    if resuming:
+        return 5.0
+    if not status.get("last_success_at"):
+        return random.uniform(5, INITIAL_STAGGER_SECONDS)
+    # After a failed or stopped run (wrong password fixed, app stopped mid-run) the parent
+    # expects a retry after restarting, so only a completed run keeps its regular slot.
+    finished = epoch(status.get("finished_at")) if status.get("state") in COMPLETED_STATES else 0.0
+    due = finished + interval_hours * 3600 + random.uniform(0, BACKUP_SPREAD_SECONDS) if finished else 0.0
+    if due > now:
+        return due - now
+    return random.uniform(60, STARTUP_STAGGER_SECONDS)
 
 
 def run_once(client, root, options, stop, progress=None):
@@ -311,7 +369,10 @@ def main(argv=None):
     if args.once and pacer.cooldown_until > time.time():
         LOG.warning("Backup is still waiting for the previous server cooldown.")
         return 1
-    controller = BackupController(pacer)
+    status_now = read_status(args.archive / "status.json")
+    completed = status_now.get("state") in COMPLETED_STATES
+    controller = BackupController(pacer, last_finished=epoch(status_now.get("finished_at")) if completed else 0.0)
+    interval_hours = effective_interval(options["interval_hours"])
     server = None
     if not args.once:
         try:
@@ -321,16 +382,12 @@ def main(argv=None):
             return 1
         Thread(target=server.run, name="archive-viewer", daemon=True).start()
     try:
-        first_delay = 0.0
         resuming = (args.archive / "checkpoint.json").is_file()
-        initial_run = not read_status(args.archive / "status.json").get("last_success_at")
-        if not args.once and (options["username"] or options["session_cookie"]):
-            if resuming:
-                first_delay = 5.0
-            elif initial_run:
-                first_delay = random.uniform(5, INITIAL_STAGGER_SECONDS)
-            else:
-                first_delay = random.uniform(10, STARTUP_STAGGER_SECONDS)
+        initial_run = not status_now.get("last_success_at")
+        first_delay = 0.0 if args.once else first_run_delay(
+            status_now, interval_hours, time.time(), resuming=resuming,
+            has_login=bool(options["username"] or options["session_cookie"]),
+        )
         next_run = time.time() + first_delay
         if resuming and not args.once:
             LOG.info("이전 백업이 중단된 기록이 있어 잠시 후 중단 지점부터 이어서 백업을 재개합니다.")
@@ -358,7 +415,7 @@ def main(argv=None):
                 if state == "deferred":
                     next_run = pacer.cooldown_until
                 else:
-                    next_run = time.time() + options["interval_hours"] * 3600 + random.uniform(0, BACKUP_SPREAD_SECONDS)
+                    next_run = time.time() + interval_hours * 3600 + random.uniform(0, BACKUP_SPREAD_SECONDS)
     except Stopping:
         pass
     finally:

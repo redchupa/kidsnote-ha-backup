@@ -21,7 +21,8 @@ configuration:
   interval_hours:
     name: "[Optional] Backup interval (hours, default 24)"
     description: >-
-      How often to run automatic backups (1–168 hours, default 24). Adds a random 0–30 minute delay
+      How often to run automatic backups (6–168 hours, default 24; smaller values run every 6 hours to protect
+      Kidsnote's servers). Restarts keep the schedule. Adds a random 0–30 minute delay
       after each interval to spread traffic to Kidsnote's servers (e.g., with 24 hours set, each run
       happens every 24h to 24h 30m).
   include_albums:

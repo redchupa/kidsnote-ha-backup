@@ -29,6 +29,14 @@ URL_KEYS = ("original", "url", "src", "high", "high_resize", "large_resize")
 MENU_PHOTOS = ("morning_img", "morning_snack_img", "lunch_img", "afternoon_snack_img", "dinner_img")
 EXTENSION = re.compile(r"\.[a-z0-9]{1,10}", re.ASCII)
 REFRESH_SECONDS = 7 * 24 * 60 * 60
+# Only records from the last few weeks still collect comments and edits, so only they are
+# re-checked weekly. Older records rely on the list's ``modified`` and ``num_comments``,
+# which keeps a years-old archive from re-requesting every record each week.
+RECENT_DAYS = 30
+# A month that ended this long ago no longer changes: fetch it once, then skip it.
+SETTLED_MONTHS = 2
+FETCHED_MONTHS = "_fetched_months.json"
+MONTH_KEY = re.compile(r"[0-9]{4}-(?:0[1-9]|1[0-2])")
 CHECKPOINT_TTL_SECONDS = 48 * 60 * 60
 OLDER_STOP_STREAK = 10
 KST = timezone(timedelta(hours=9))
@@ -137,6 +145,26 @@ def center_ids(child):
         if cid not in seen:
             seen.add(cid)
             yield cid
+
+
+def settled(month: str, today: date) -> bool:
+    """True for a month that ended at least ``SETTLED_MONTHS`` months before today."""
+    year, number = (int(part) for part in month.split("-"))
+    return (today.year - year) * 12 + (today.month - number) >= SETTLED_MONTHS
+
+
+def read_fetched_months(folder: Path) -> set[str]:
+    try:
+        value = json.loads((folder / FETCHED_MONTHS).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return set()
+    months = value.get("months") if isinstance(value, dict) else None
+    return {m for m in months if isinstance(m, str) and MONTH_KEY.fullmatch(m)} if isinstance(months, list) else set()
+
+
+def write_fetched_months(folder: Path, months: set[str]):
+    folder.mkdir(parents=True, exist_ok=True)
+    write_json(folder / FETCHED_MONTHS, {"months": sorted(months)})
 
 
 def month_range(start: date, end: date) -> list[str]:
@@ -257,7 +285,11 @@ def already_backed_up(folder, item):
             changed = changed.replace(tzinfo=timezone.utc)
         if changed.timestamp() > now - REFRESH_SECONDS:
             return False
-        if now - meta.stat().st_mtime >= REFRESH_SECONDS or not (folder / "note.txt").is_file():
+        if not (folder / "note.txt").is_file():
+            return False
+        written = record_date(item)
+        recent = written is None or written >= datetime.now(KST).date() - timedelta(days=RECENT_DAYS)
+        if recent and now - meta.stat().st_mtime >= REFRESH_SECONDS:
             return False
         cached = json.loads(meta.read_text(encoding="utf-8"))
         if (cached.get("modified") != modified or cached.get("num_comments") != comment_count
@@ -594,7 +626,11 @@ class Archive:
         saved_count = 0
         unchanged_count = 0
         seen = 0
-        LOG.info("[일정표] 백업 시작 (%s ~ %s, %d개월)", months[0], months[-1], len(months))
+        fetched = read_fetched_months(folder)
+        skipped = [ym for ym in months if ym in fetched and settled(ym, today)]
+        months = [ym for ym in months if ym not in skipped]
+        LOG.info("[일정표] 백업 시작 (%s ~ %s, %d개월 · 지난달 이전 %d개월은 이미 받아 건너뜀)",
+                 months[0] if months else "-", months[-1] if months else "-", len(months), len(skipped))
         for ym in months:
             self.check_stop()
             query = {"month_event": ym, "including_birthday": ""}
@@ -615,6 +651,7 @@ class Archive:
             entries = payload if isinstance(payload, list) else payload.get("results", [])
             if not isinstance(entries, list):
                 continue
+            month_errors = self.errors
             for item in entries:
                 if not isinstance(item, dict):
                     continue
@@ -638,6 +675,9 @@ class Archive:
                     self._flush_checkpoint()
                 except (BackupError, OSError) as exc:
                     self.failed("schedules", exc)
+            if self.errors == month_errors and settled(ym, today):
+                fetched.add(ym)
+                write_fetched_months(folder, fetched)
         if self.errors == errors_before:
             self._checkpoint["completed_collections"].add(collection_id)
             self._flush_checkpoint()
@@ -662,7 +702,11 @@ class Archive:
         saved_count = 0
         unchanged_count = 0
         seen = 0
-        LOG.info("[체온기록] 백업 시작 (%s ~ %s, %d개월)", months[0], months[-1], len(months))
+        fetched = read_fetched_months(folder)
+        skipped = [ym for ym in months if ym in fetched and settled(ym, today)]
+        months = [ym for ym in months if ym not in skipped]
+        LOG.info("[체온기록] 백업 시작 (%s ~ %s, %d개월 · 지난달 이전 %d개월은 이미 받아 건너뜀)",
+                 months[0] if months else "-", months[-1] if months else "-", len(months), len(skipped))
         for ym in months:
             self.check_stop()
             query = {"child_id": child_id, "measured_month": ym}
@@ -679,7 +723,12 @@ class Archive:
                 self.failed("temperatures", exc)
                 continue
             entries = payload if isinstance(payload, list) else payload.get("results", [])
-            if not isinstance(entries, list) or not entries:
+            if not isinstance(entries, list):
+                continue
+            if not entries:
+                if settled(ym, today):
+                    fetched.add(ym)
+                    write_fetched_months(folder, fetched)
                 continue
             seen += 1
             self._phase_seen = seen
@@ -701,6 +750,9 @@ class Archive:
                 saved_count += 1
                 self._checkpoint["saved_keys"].add(record_key)
                 self._flush_checkpoint()
+                if settled(ym, today):
+                    fetched.add(ym)
+                    write_fetched_months(folder, fetched)
             except (BackupError, OSError) as exc:
                 self.failed("temperatures", exc)
         if self.errors == errors_before:
