@@ -9,9 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from viewer import create_app
-
-WEB = Path(__file__).resolve().parents[1] / "kidsnote_backup" / "web"
+from viewer import WEB, create_app
 ADMIN = {"X-Remote-User-Groups": "system-admin"}
 PROXY = {"REMOTE_ADDR": "172.30.32.2"}
 
