@@ -379,21 +379,49 @@ function monthLabel(month) {
   return year + "년 " + Number(num) + "월";
 }
 
+// The archive is opened through Home Assistant's own address, so when that is a LAN IP
+// or a .local name it is also the Samba server. A remote domain (Nabu Casa, DuckDNS)
+// is not reachable over SMB, so fall back to a placeholder the parent replaces.
+function sambaHost() {
+  const host = location.hostname;
+  if (/^(?:\d{1,3}\.){3}\d{1,3}$/.test(host) || /\.local$/i.test(host)) return { host, guessed: false };
+  return { host: "homeassistant", guessed: true };
+}
+
 function copyBox(text, label) {
   const box = element("div", "copy-box");
   const code = element("code", "copy-text", text);
   const copy = button("복사", async () => {
+    // Home Assistant shows the archive in an iframe without clipboard-write permission,
+    // so the Clipboard API is rejected there. A hidden textarea + execCommand still works.
+    const scratch = element("textarea");
+    scratch.value = text;
+    scratch.setAttribute("readonly", "");
+    scratch.className = "copy-scratch";
+    copy.after(scratch);
+    scratch.select();
+    scratch.setSelectionRange(0, text.length);
+    let copied = false;
     try {
-      await navigator.clipboard.writeText(text);
-      showToast(label + "를 복사했어요.");
-    } catch {
-      const range = document.createRange();
-      range.selectNodeContents(code);
-      const selection = window.getSelection();
-      selection.removeAllRanges();
-      selection.addRange(range);
-      showToast("선택된 글자를 길게 눌러 복사해 주세요.");
+      copied = document.execCommand("copy");
+    } catch { /* fall through */ }
+    scratch.remove();
+    if (!copied) {
+      try {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+      } catch { /* fall through */ }
     }
+    if (copied) {
+      showToast(label + "를 복사했어요.");
+      return;
+    }
+    const range = document.createRange();
+    range.selectNodeContents(code);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    showToast("주소를 선택해 두었어요. Ctrl+C(휴대폰은 길게 누르기)로 복사해 주세요.");
   }, "secondary-btn copy-btn");
   box.append(code, copy);
   return box;
@@ -451,18 +479,28 @@ function initFilesModal() {
     where.append(element("p", "setting-hint",
       "사진·영상·알림장은 Home Assistant 안의 이 앱 전용 폴더에 원본 그대로 저장돼요. " +
       "HA의 '미디어'나 '파일 에디터' 메뉴는 이 폴더를 보여주지 않아서 거기서는 보이지 않아요."));
-    where.append(copyBox("\\\\homeassistant\\app_configs\\" + folder + "\\backup", "폴더 주소"));
+    const smb = sambaHost();
+    where.append(element("h4", "files-subhead", "Windows 파일 탐색기 주소"));
+    where.append(copyBox("\\\\" + smb.host + "\\addon_configs\\" + folder + "\\backup", "폴더 주소"));
+    where.append(element("h4", "files-subhead", "Mac Finder 주소"));
+    where.append(copyBox("smb://" + smb.host + "/addon_configs/" + folder + "/backup", "폴더 주소"));
+    if (smb.guessed) {
+      where.append(element("p", "setting-hint",
+        "지금은 외부 주소로 접속 중이라 집 안의 주소를 알 수 없어요. 'homeassistant' 자리에 Home Assistant의 내부 IP 주소(예: 192.168.0.10)를 넣어 주세요. " +
+        "공유 폴더는 집 와이파이에 연결된 PC에서만 열려요."));
+    }
     const steps = element("ol", "files-steps");
     for (const text of [
-      "Home Assistant에 'Samba share' 앱을 설치하고 시작해요. (설정 → 앱 → 앱 설치)",
-      "Windows는 파일 탐색기 주소창에, Mac은 Finder의 '이동 → 서버에 연결'에 위 주소를 넣어요. Mac은 smb://homeassistant.local/app_configs 처럼 적어요.",
-      "예전 Samba share 버전에서는 공유 이름이 app_configs 대신 addon_configs예요. 열리지 않으면 바꿔서 넣어 보세요.",
-      "homeassistant로 연결되지 않으면 주소의 'homeassistant' 대신 Home Assistant의 IP 주소(예: 192.168.0.10)를 넣어 보세요.",
+      "Home Assistant에 'Samba share' 앱을 설치해요. (설정 → 앱 → 앱 설치에서 'Samba share' 검색)",
+      "Samba share 앱의 '구성' 탭에서 사용자 이름(username)과 비밀번호(password)를 정하고 저장한 뒤 앱을 시작해요.",
+      "Windows는 파일 탐색기 주소창에, Mac은 Finder의 '이동 → 서버에 연결'에 위 주소를 붙여 넣어요.",
+      "로그인 창이 뜨면 2번에서 정한 Samba share 사용자 이름과 비밀번호를 입력해요. Home Assistant 로그인 계정과는 달라요.",
+      "열리지 않으면 Samba share 버전에 따라 공유 이름이 addon_configs 대신 app_configs일 수 있어요. 주소에서 바꿔 넣어 보세요.",
     ]) steps.append(element("li", "", text));
     where.append(steps);
     if (!data.folder) {
       where.append(element("p", "setting-hint",
-        "폴더 이름의 앞부분(저장소 ID)은 설치한 저장소마다 달라요. app_configs(또는 addon_configs)를 열면 '_kidsnote_backup'으로 끝나는 폴더가 하나 있어요."));
+        "폴더 이름의 앞부분(저장소 ID)은 설치한 저장소마다 달라요. addon_configs를 열면 '_kidsnote_backup'으로 끝나는 폴더가 하나 있어요."));
     }
     where.append(element("p", "setting-hint",
       "이 폴더는 Home Assistant 백업에도 함께 들어가요. 가족 사진이 담겨 있으니 공유 폴더 접근 권한을 꼭 관리해 주세요."));

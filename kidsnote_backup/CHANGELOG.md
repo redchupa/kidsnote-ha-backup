@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.4
+
+- Fixed the 💾 백업 파일 copy button when Home Assistant is opened over plain HTTP (for example a LAN IP), where browsers block the Clipboard API.
+- The folder address now uses the address Home Assistant was opened with (LAN IP or `.local` name) and the `addon_configs` share, with a separate Mac `smb://` address. Remote addresses show a hint to use the Home Assistant LAN IP instead.
+- Samba steps now include setting a username and password in the Samba share app's configuration and signing in with that account.
+- Centered the storage usage tiles and kept long numbers on one line.
+
 ## 0.5.3
 
 - Added a **💾 백업 파일** (backup files) button to the archive:
