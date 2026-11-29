@@ -51,14 +51,6 @@
         <button type="button" class="close-btn" id="close-settings" aria-label="닫기">✕</button>
       </header>
       <div class="modal-body">
-        <div class="setting-group" id="backup-setting" hidden>
-          <span class="setting-label">백업</span>
-          <div class="backup-now-row">
-            <button type="button" id="backup-now" class="action-btn">지금 백업</button>
-          </div>
-          <p class="setting-hint">백업은 하루 한 번 자동으로 실행돼요. 새 알림장이나 사진을 바로 받아야 할 때만 눌러 주세요.</p>
-        </div>
-
         <div class="setting-group">
           <label class="setting-label" for="setting-title">보관함 이름</label>
           <div class="title-input-row">
@@ -88,6 +80,14 @@
             <option value="temperatures">체온기록</option>
             <option value="stats">통계분석</option>
           </select>
+        </div>
+
+        <div class="setting-group" id="backup-setting" hidden>
+          <span class="setting-label">동기화</span>
+          <div class="backup-now-row">
+            <button type="button" id="backup-now" class="action-btn">지금 동기화</button>
+          </div>
+          <p class="setting-hint">키즈노트와는 하루 한 번 자동으로 동기화돼요. 새 알림장·사진·영상을 바로 가져와야 할 때만 눌러 주세요.</p>
         </div>
       </div>
       <footer class="modal-footer">

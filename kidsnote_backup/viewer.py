@@ -930,7 +930,7 @@ def create_app(root, proxy="172.30.32.2", backup_controller=None):
             abort(404)
         running = backup_controller is not None and backup_controller.snapshot().get("running")
         if running or not read_json(root / "status.json").get("last_success_at"):
-            message = ("지금 백업 중이에요. 백업이 끝나면 사진·영상을 받을 수 있어요." if running
+            message = ("지금 동기화 중이에요. 동기화가 끝나면 사진·영상을 받을 수 있어요." if running
                        else "첫 백업이 끝나면 사진·영상을 받을 수 있어요.")
             return {"message": message}, 409
         entries = sorted(
@@ -963,7 +963,7 @@ def create_app(root, proxy="172.30.32.2", backup_controller=None):
         if not request.is_json:
             abort(400)
         if backup_controller is None:
-            return {"accepted": False, "message": "수동 백업이 비활성화되어 있습니다."}, 503
+            return {"accepted": False, "message": "지금 동기화를 사용할 수 없습니다."}, 503
         code, payload = backup_controller.trigger()
         return payload, code
 

@@ -189,7 +189,7 @@ function setStatus(status, running = false, progress = null, nextRun = 0) {
 // so a month's ZIP never misses files that are still being downloaded.
 function filesReadiness(info) {
   if (!info) return { ready: false, reason: "백업 상태를 확인하는 중이에요. 잠시 후 다시 눌러 주세요." };
-  if (info.running) return { ready: false, reason: "지금 백업 중이에요. 백업이 끝나면 사진·영상을 받을 수 있어요." };
+  if (info.running) return { ready: false, reason: "지금 동기화 중이에요. 동기화가 끝나면 사진·영상을 받을 수 있어요." };
   if (!info.status?.last_success_at) return { ready: false, reason: "첫 백업이 끝나면 사진·영상을 받을 수 있어요." };
   return { ready: true, partial: info.status?.state === "partial" };
 }
@@ -226,7 +226,7 @@ function updateBackupButton(info) {
   if (info.running) {
     btn.classList.add("is-busy");
     btn.setAttribute("aria-disabled", "true");
-    btn.textContent = "백업 중...";
+    btn.textContent = "동기화 중...";
   } else if (inCooldown) {
     btn.classList.add("is-busy");
     btn.setAttribute("aria-disabled", "true");
@@ -234,11 +234,11 @@ function updateBackupButton(info) {
   } else if (initialPending) {
     btn.classList.add("is-busy");
     btn.setAttribute("aria-disabled", "true");
-    btn.textContent = "초기 백업 대기 중";
+    btn.textContent = "첫 백업 대기 중";
   } else {
     btn.classList.remove("is-busy");
     btn.removeAttribute("aria-disabled");
-    btn.textContent = "지금 백업";
+    btn.textContent = "지금 동기화";
   }
   setStatus(info.status, info.running, info.progress, info.next_run);
 }
@@ -279,8 +279,8 @@ async function triggerManualBackup() {
   if (info && !info.status?.last_success_at) {
     const when = info.next_run && info.next_run * 1000 > Date.now() ? formatKstTime(info.next_run) : "";
     showToast(when
-      ? "첫 백업이 " + when + "경 자동으로 시작됩니다. 완료된 후 수동 백업을 사용할 수 있습니다."
-      : "첫 백업이 완료된 후 수동 백업을 사용할 수 있습니다.");
+      ? "첫 백업이 " + when + "경 자동으로 시작돼요. 첫 백업이 끝나면 지금 동기화를 쓸 수 있어요."
+      : "첫 백업이 끝나면 지금 동기화를 쓸 수 있어요.");
     return;
   }
   const btn = document.querySelector("#backup-now");
@@ -289,12 +289,12 @@ async function triggerManualBackup() {
   btn.textContent = "요청 중...";
   try {
     const result = await post("backup/trigger", {});
-    showToast(result.data.message || (result.ok ? "백업을 시작합니다." : "백업을 시작할 수 없습니다."));
+    showToast(result.data.message || (result.ok ? "동기화를 시작합니다." : "동기화를 시작할 수 없습니다."));
     if (result.ok) {
       backupWasRunning = true;
       clearTimeout(backupPollTimer);
       backupPollTimer = setTimeout(pollBackupStatus, 1500);
-      btn.textContent = "백업 중...";
+      btn.textContent = "동기화 중...";
     } else {
       pollBackupStatus();
     }

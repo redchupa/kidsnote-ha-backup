@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.9
+
+- Renamed **지금 백업** to **지금 동기화** and its settings section to **동기화**, so it isn't confused with the **💾 백업** download button. Its states, toasts and server messages use the same wording.
+- Moved the 동기화 section to the bottom of **⚙ 설정**, since syncing already runs once a day.
+
 ## 0.5.8
 
 - Renamed the header button and its dialog from **백업·사진 받기** to **💾 백업**, so it doesn't suggest that only photos (and not videos) are backed up.

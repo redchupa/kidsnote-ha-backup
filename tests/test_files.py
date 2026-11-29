@@ -108,7 +108,7 @@ class BackupFilesTest(unittest.TestCase):
         response = busy.get("/media-month/7/2026-10", headers={"X-Remote-User-Groups": "system-admin"},
                             environ_overrides={"REMOTE_ADDR": "172.30.32.2"})
         self.assertEqual(response.status_code, 409)
-        self.assertIn("백업 중", response.json["message"])
+        self.assertIn("동기화 중", response.json["message"])
 
     def test_zip_names_are_deduplicated(self):
         used = set()

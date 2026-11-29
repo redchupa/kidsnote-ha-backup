@@ -212,7 +212,7 @@ class BackupController:
                     "message": f"키즈노트 서버 보호 대기 중입니다. 약 {remaining}분 후에 다시 시도할 수 있습니다.",
                 }
             self.wake.set()
-            return 202, {"accepted": True, "message": "수동 백업을 시작합니다."}
+            return 202, {"accepted": True, "message": "동기화를 시작합니다."}
 
 
 def write_status(path, status):
