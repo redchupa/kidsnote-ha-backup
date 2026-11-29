@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.5
+
+- Merged the two download entry points into one: the header button is now **💾 백업·사진 받기** and opens the same dialog (folder location, usage, monthly photo/video ZIPs). The separate "📦 사진·영상 월별로 받기" button in the 알림장/앨범 lists was removed.
+- The header button remembers the child you were viewing and shows that child's months first.
+- View toggles (🎬 동영상만 보기, 완료 숨기기, 확인한 알림장도 보기) are now on/off switches instead of small square checkboxes. Checklists (준비물, 확인) keep their checkboxes.
+
 ## 0.5.4
 
 - Fixed the 💾 백업 파일 copy button when Home Assistant is opened over plain HTTP (for example a LAN IP), where browsers block the Clipboard API.

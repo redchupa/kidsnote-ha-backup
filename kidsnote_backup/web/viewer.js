@@ -36,6 +36,7 @@ let toastTimer = null;
 let hideCompletedSupplies = false;
 let showReviewedFlags = false;
 let openFilesDialog = () => {};
+let filesOwner = ""; // 마지막으로 본 아이: 💾 버튼을 누르면 그 아이의 월별 사진·영상이 먼저 보인다
 
 // Lightbox state
 let lightboxItems = [];
@@ -547,7 +548,7 @@ function initFilesModal() {
     body.replaceChildren(where, used, months);
   }
 
-  document.querySelector("#open-files").addEventListener("click", () => open());
+  document.querySelector("#open-files").addEventListener("click", () => open(filesOwner));
   document.querySelector("#close-files").addEventListener("click", () => dialog.close());
   dialog.addEventListener("click", event => {
     if (event.target === dialog) dialog.close();
@@ -673,6 +674,7 @@ async function renderList(kind, params, signal) {
     video: params.get("video") === "1" ? "1" : "",
   };
   const page = Math.max(Number(params.get("page")) || 1, 1);
+  if (childKinds.has(kind)) filesOwner = filters.owner;
   const data = await get("catalog", { kind, ...filters, page }, signal);
   if (signal.aborted) return;
   setStatus(data.status);
@@ -698,6 +700,7 @@ async function renderList(kind, params, signal) {
   if (videoFilterKinds.has(kind)) {
     videoOnly = element("input");
     videoOnly.type = "checkbox";
+    videoOnly.setAttribute("role", "switch");
     videoOnly.checked = filters.video === "1";
   }
   const refine = () => goList(kind, {
@@ -727,9 +730,6 @@ async function renderList(kind, params, signal) {
   const fragment = document.createDocumentFragment();
   const countLine = element("div", "result-line");
   countLine.append(element("p", "result-count", data.total + "건"));
-  if (kind === "albums" || kind === "reports") {
-    countLine.append(button("📦 사진·영상 월별로 받기", () => openFilesDialog(filters.owner), "tool-link"));
-  }
   fragment.append(element("h2", "", labels[kind]), row, countLine);
   if (data.items.length) {
     const grid = element("div", "grid");
@@ -913,6 +913,7 @@ async function renderSupplies(signal) {
     const toggle = element("label", "toggle-label");
     const toggleBox = element("input");
     toggleBox.type = "checkbox";
+    toggleBox.setAttribute("role", "switch");
     toggleBox.checked = hideCompletedSupplies;
     toggleBox.addEventListener("change", () => {
       hideCompletedSupplies = toggleBox.checked;
@@ -1520,6 +1521,7 @@ function timingSection(data, state) {
   const toggle = element("label", "toggle-label");
   const toggleBox = element("input");
   toggleBox.type = "checkbox";
+  toggleBox.setAttribute("role", "switch");
   toggleBox.checked = showReviewedFlags;
   toggleBox.addEventListener("change", () => { showReviewedFlags = toggleBox.checked; draw(); });
   toggle.append(toggleBox, element("span", "", "확인한 알림장도 보기"));

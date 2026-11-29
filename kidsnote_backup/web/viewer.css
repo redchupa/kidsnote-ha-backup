@@ -262,6 +262,23 @@ input, select, button {
   padding: .5rem .8rem;
 }
 input[type="checkbox"] { min-height: auto; width: 1.2rem; height: 1.2rem; padding: 0; accent-color: var(--brand); cursor: pointer; }
+/* 보기 전환 칸(동영상만 보기·완료 숨기기 등)은 스위치: 꺼짐 = 회색·손잡이 왼쪽, 켜짐 = 색·손잡이 오른쪽 */
+input[type="checkbox"][role="switch"] {
+  -webkit-appearance: none; appearance: none; position: relative; flex: 0 0 auto;
+  width: 2.6rem; height: 1.5rem; margin: 0; border-radius: 999px; cursor: pointer;
+  background: var(--line); border: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
+  transition: background-color .15s, border-color .15s;
+}
+input[type="checkbox"][role="switch"]::before {
+  content: ""; position: absolute; top: 2px; left: 2px; width: calc(1.5rem - 6px); height: calc(1.5rem - 6px);
+  border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .35); transition: transform .15s;
+}
+input[type="checkbox"][role="switch"]:checked { background: var(--brand); border-color: var(--brand); }
+input[type="checkbox"][role="switch"]:checked::before { transform: translateX(1.1rem); }
+input[type="checkbox"][role="switch"]:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  input[type="checkbox"][role="switch"], input[type="checkbox"][role="switch"]::before { transition: none; }
+}
 button, select, summary { cursor: pointer; }
 button:disabled { cursor: default; opacity: .55; }
 button:not(:disabled):hover, summary:hover { background: var(--wash); }
