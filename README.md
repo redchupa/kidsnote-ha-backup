@@ -1,5 +1,11 @@
 # Kidsnote HA Backup
 
+> **안내 — HACS 통합(`kr_kidsnote_kit`)으로 이전되었습니다**
+>
+> 이 앱의 모든 백업·보관함 뷰어·준비물·일정·통계분석 기능은 별도 애드온 없이 동작하는 HACS 통합 **[KR Kidsnote Kit (`redchupa/kr_kidsnote_kit`)](https://github.com/redchupa/kr_kidsnote_kit)**으로 이전되었습니다.
+> 기존 사용자 보호를 위해 이 저장소는 공개(Public) 상태로 유지하지만, 앞으로 추가 기능 업데이트나 패치는 진행하지 않습니다.
+> 신규 설치나 HACS 전환을 원하시면 HACS에서 **KR Kidsnote Kit**을 설치해 주세요.
+
 키즈노트의 **알림장·앨범·공지·식단·일정표·투약의뢰서·귀가동의서·체온기록**과 사진·영상·첨부파일을 **Home Assistant** 기기에 자동으로 백업하고, Home Assistant 화면 안에서 바로 찾아볼 수 있는 앱입니다.
 
 [![Home Assistant에 저장소 추가](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fredchupa%2Fkidsnote-ha-backup)
