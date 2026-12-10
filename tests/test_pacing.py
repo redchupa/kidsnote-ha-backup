@@ -74,7 +74,8 @@ class PacingTest(unittest.TestCase):
             return next(responses)
 
         responses = iter([reply(200), reply(302, Location=redirected), reply(502), reply(200), reply(200)])
-        with patch.object(self.client.session, "get", side_effect=get):
+        # Patch the transport under PacedSession so the pacer inside the session runs.
+        with patch.object(requests.Session, "request", side_effect=get):
             _request(SimpleNamespace(open=auth_open), self.pacer, "GET", "/api/v1/second-factors/test/")
             with self.client.get(url):
                 pass

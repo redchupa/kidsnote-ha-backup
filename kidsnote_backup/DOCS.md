@@ -95,7 +95,7 @@ backup/
 
 이 앱은 키즈노트나 Home Assistant와 공식 제휴하지 않은 독립 프로젝트이며, 키즈노트의 비공식 웹 API를 사용합니다. 사용자는 키즈노트 이용약관과 데이터 접근 권한을 준수하고 백업 결과를 확인할 책임이 있습니다.
 
-앱은 MIT 라이선스에 따라 현 상태 그대로 제공됩니다. 적용 법률이 허용하는 범위에서 개발자와 저작권자는 명시적·묵시적 보증을 제공하지 않으며, 앱 사용으로 발생한 데이터 손실, 서비스 중단 또는 기타 손해에 대해 책임을 지지 않습니다. [MIT 라이선스 원문](https://github.com/redchupa/kidsnote-ha-backup/blob/main/LICENSE)
+앱은 RSAL-1.0 라이선스에 따라 현 상태 그대로 제공됩니다. 적용 법률이 허용하는 범위에서 개발자와 저작권자는 명시적·묵시적 보증을 제공하지 않으며, 앱 사용으로 발생한 데이터 손실, 서비스 중단 또는 기타 손해에 대해 책임을 지지 않습니다. [라이선스 원문](https://github.com/redchupa/kidsnote-ha-backup/blob/main/LICENSE)
 
 ## English
 
@@ -107,7 +107,7 @@ Files are stored in the app's `/config/backup` directory. To open them from a PC
 
 Open **Web UI** to browse reports, media and comments, search by text, and review supply requests and upcoming dates extracted from readable attachments and posts. The viewer requires an administrator account and Supervisor 2026.11.0 or later.
 
-**License and disclaimer.** Kidsnote HA Backup is an independent project and is unaffiliated with Kidsnote and Home Assistant. It is provided as is under the MIT License. To the extent permitted by applicable law, the authors and copyright holders disclaim warranties and liability for losses arising from its use. Users are responsible for complying with Kidsnote’s terms, respecting data access permissions, and checking their backups. [MIT License](https://github.com/redchupa/kidsnote-ha-backup/blob/main/LICENSE)
+**License and disclaimer.** Kidsnote HA Backup is an independent project and is unaffiliated with Kidsnote and Home Assistant. It is provided as is under the redchupa Source-Available License 1.0 (RSAL-1.0). To the extent permitted by applicable law, the authors and copyright holders disclaim warranties and liability for losses arising from its use. Users are responsible for complying with Kidsnote’s terms, respecting data access permissions, and checking their backups. [License](https://github.com/redchupa/kidsnote-ha-backup/blob/main/LICENSE)
 
 ## 네트워크 포트로 직접 열기 (선택)
 
