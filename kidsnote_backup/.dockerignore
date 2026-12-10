@@ -4,6 +4,7 @@
 !app.py
 !archive.py
 !client.py
+!direct_access.py
 !doc_text.py
 !kidsnote_auth.py
 !pacing.py

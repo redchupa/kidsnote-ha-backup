@@ -46,3 +46,11 @@ configuration:
   notify_ha:
     name: "[Optional] Home Assistant event notification"
     description: Fire a kidsnote_backup_completed event in Home Assistant when new records are backed up.
+  web_password:
+    name: "[Optional] Direct access password"
+    description: >-
+      Password asked when the web UI is opened directly on the network port (default 28099) instead of the sidebar.
+      At least 8 characters; any user name works. Leave empty to keep direct access off (the sidebar always works).
+      Direct access is read-only. It holds your child's photos, so use it on your home network or a VPN, not the open internet.
+network:
+  8099/tcp: Web interface (Not required for Ingress, needs the direct access password)

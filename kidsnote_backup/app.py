@@ -17,6 +17,7 @@ import requests
 
 from archive import Archive, write_json
 from client import BackupError, HttpError, KidsnoteClient, identifier
+from direct_access import normalize_password as normalize_web_password
 from kidsnote_auth import AuthError, login, normalize_cookie, normalize_password, normalize_username
 from pacing import RequestDeferred, RequestPacer, Stopping
 from viewer import viewer_server
@@ -73,6 +74,10 @@ def read_options(path: Path):
     if type(notify_ha) is not bool:
         raise BackupError("notify_ha must be true or false.")
     options["notify_ha"] = notify_ha
+    web_password = raw.get("web_password")
+    if web_password is not None and not isinstance(web_password, str):
+        raise BackupError("web_password must be a string.")
+    options["web_password"] = web_password or ""
     return options
 
 
@@ -376,11 +381,18 @@ def main(argv=None):
     server = None
     if not args.once:
         try:
-            server = viewer_server(args.archive, backup_controller=controller)
+            server = viewer_server(args.archive, backup_controller=controller,
+                                   direct_password=options["web_password"])
         except OSError:
             LOG.error("Could not start the archive viewer.")
             return 1
         Thread(target=server.run, name="archive-viewer", daemon=True).start()
+        if normalize_web_password(options["web_password"]):
+            LOG.info("Direct web port: on (password required, read-only).")
+        elif options["web_password"]:
+            LOG.warning("Direct web port: off. web_password must be at least 8 characters.")
+        else:
+            LOG.info("Direct web port: off (set web_password to turn it on). The sidebar works as usual.")
     try:
         resuming = (args.archive / "checkpoint.json").is_file()
         initial_run = not status_now.get("last_success_at")
