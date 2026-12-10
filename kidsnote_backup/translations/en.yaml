@@ -4,6 +4,7 @@ configuration:
     description: For standard accounts, enter only username and password — the session cookie is issued and renewed automatically. (For 2FA/social login, leave blank and enable 'Show unused optional configuration options' below to enter session_cookie.)
   password:
     name: "[Required] Kidsnote password"
+    description: The password you use to sign in to the Kidsnote app or website. For 2FA/social login, leave it blank and use the session cookie.
   child_ids:
     name: "[Optional] Child IDs (leave empty for all)"
     description: >-
@@ -27,10 +28,13 @@ configuration:
       happens every 24h to 24h 30m).
   include_albums:
     name: "[Optional] Back up albums"
+    description: Saves each child's album photos and videos. Turn off to back up reports only and save space.
   include_notices:
     name: "[Optional] Back up notices"
+    description: Saves notices from the daycare or kindergarten, with attached photos.
   include_menus:
     name: "[Optional] Back up menus"
+    description: Saves the meal menus posted by the center, with photos.
   include_schedules:
     name: "[Optional] Back up schedules"
     description: Back up center schedules from the earliest report date onward.
