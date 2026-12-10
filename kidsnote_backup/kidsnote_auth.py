@@ -1,4 +1,4 @@
-"""Kidsnote login, adapted from redchupa/kidsnote-backup under the MIT license."""
+"""Kidsnote login, adapted from redchupa/kidsnote-backup by the same author (redchupa); see LICENSE."""
 
 from __future__ import annotations
 

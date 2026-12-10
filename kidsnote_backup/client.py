@@ -6,7 +6,7 @@ from urllib.parse import urlencode, urljoin, urlsplit
 
 import requests
 from kidsnote_auth import DEFAULT_USER_AGENT, KIDSNOTE_BASE
-from pacing import RequestPacer, TRANSIENT_DELAYS
+from pacing import PacedSession, RequestPacer, TRANSIENT_DELAYS
 
 
 class BackupError(RuntimeError):
@@ -51,10 +51,12 @@ def next_page(initial: str, current: str, value: str | int) -> str:
 
 class KidsnoteClient:
     def __init__(self, pacer: RequestPacer | None = None):
-        self.session = requests.Session()
+        self.pacer = pacer if pacer is not None else RequestPacer()
+        # Every request goes through PacedSession, which enforces the minimum
+        # interval. Never swap this for a plain requests.Session (see AGENTS.md).
+        self.session = PacedSession(self.pacer)
         self.session.trust_env = False
         self.session.headers.update({"User-Agent": DEFAULT_USER_AGENT, "Accept-Language": "ko"})
-        self.pacer = pacer if pacer is not None else RequestPacer()
         self.token = ""
         self.last_count: int | None = None
 
@@ -67,7 +69,6 @@ class KidsnoteClient:
     def _request(self, url, headers, media):
         for delay in (*TRANSIENT_DELAYS, None):
             self.session.cookies.clear()
-            self.pacer.wait(media=media)
             try:
                 response = self.session.get(
                     url, headers=headers, stream=media, allow_redirects=False,
