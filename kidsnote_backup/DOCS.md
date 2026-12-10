@@ -108,3 +108,18 @@ Files are stored in the app's `/config/backup` directory. To open them from a PC
 Open **Web UI** to browse reports, media and comments, search by text, and review supply requests and upcoming dates extracted from readable attachments and posts. The viewer requires an administrator account and Supervisor 2026.11.0 or later.
 
 **License and disclaimer.** Kidsnote HA Backup is an independent project and is unaffiliated with Kidsnote and Home Assistant. It is provided as is under the MIT License. To the extent permitted by applicable law, the authors and copyright holders disclaim warranties and liability for losses arising from its use. Users are responsible for complying with Kidsnote’s terms, respecting data access permissions, and checking their backups. [MIT License](https://github.com/redchupa/kidsnote-ha-backup/blob/main/LICENSE)
+
+## 네트워크 포트로 직접 열기 (선택)
+
+관리자가 아닌 가족 계정이나 다른 기기에서 사이드바 없이 보고 싶을 때 씁니다.
+
+1. 앱의 **구성** 탭에서 **외부 접속 비밀번호** (`web_password`)를 8자 이상으로 정하고 저장합니다.
+2. **구성 → 네트워크**의 포트 번호를 확인합니다. 기본값은 **28099**이고, 다른 앱과 겹치면 바꿔도 됩니다. 칸을 비우면 포트가 닫힙니다.
+3. 앱을 다시 시작한 뒤 `http://<Home Assistant 주소>:28099` 를 엽니다. 브라우저가 로그인 창을 띄우면 아이디는 아무거나, 비밀번호는 1번에서 정한 값을 넣습니다.
+
+알아둘 점:
+
+- 이 포트는 Home Assistant 로그인을 거치지 않습니다. 비밀번호를 비워두면 직접 접속은 꺼진 채로 안내 페이지만 보입니다.
+- 직접 접속은 **보기 전용**입니다. 설정 변경과 지금 동기화는 사이드바에서 하세요.
+- 같은 주소에서 비밀번호를 10번 틀리면 15분 동안 막습니다.
+- 아이 사진과 알림장이 들어 있으니 공유기 포트포워딩으로 인터넷에 그대로 열지 마세요. 밖에서 볼 때는 VPN(Tailscale 등)이나 HTTPS 리버스 프록시를 거치세요. 일반 HTTP라 비밀번호가 암호화되지 않습니다.

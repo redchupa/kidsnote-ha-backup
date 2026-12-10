@@ -1,6 +1,6 @@
 name: Kidsnote HA Backup
 description: Back up Kidsnote reports, comments and media to local storage.
-version: "0.6.0"
+version: "0.7.0"
 slug: kidsnote_backup
 url: https://github.com/redchupa/kidsnote-ha-backup
 arch:
@@ -15,6 +15,10 @@ ingress_port: 8099
 panel_admin: true
 panel_icon: mdi:book-open-page-variant-outline
 panel_title: Kidsnote HA Backup
+ports:
+  8099/tcp: 28099
+ports_description:
+  8099/tcp: Web interface (Not required for Ingress)
 map:
   - type: addon_config
     read_only: false
@@ -45,3 +49,4 @@ schema:
   include_return_homes: bool?
   include_temperatures: bool?
   notify_ha: bool?
+  web_password: password?

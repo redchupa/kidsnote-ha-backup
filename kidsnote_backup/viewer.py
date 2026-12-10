@@ -20,6 +20,8 @@ from threading import Lock
 from flask import Flask, Response, abort, request, send_file
 from waitress import create_server
 
+from direct_access import DISABLED, DISABLED_PAGE, LOCKED, OK, REALM, DirectAccessGuard
+
 from archive import write_json
 import doc_text
 import stats
@@ -634,8 +636,9 @@ def item_fields(kind, data):
     return fields
 
 
-def create_app(root, proxy="172.30.32.2", backup_controller=None):
+def create_app(root, proxy="172.30.32.2", backup_controller=None, direct_password=""):
     root = Path(root).resolve()
+    guard = DirectAccessGuard(direct_password)
     app = Flask(__name__, static_folder=None)
     app.json.ensure_ascii = False
     app.config["MAX_CONTENT_LENGTH"] = 16 * 1024
@@ -644,9 +647,23 @@ def create_app(root, proxy="172.30.32.2", backup_controller=None):
 
     @app.before_request
     def ingress_only():
-        groups = request.headers.get("X-Remote-User-Groups", "").split(",")
-        if request.remote_addr != proxy or "system-admin" not in groups:
+        if request.remote_addr == proxy:
+            groups = request.headers.get("X-Remote-User-Groups", "").split(",")
+            if "system-admin" not in groups:
+                abort(403)
+            return None
+        # Direct web port (no HA login in front): password required, read-only.
+        result = guard.check(request.remote_addr, request.headers.get("Authorization"))
+        if result == DISABLED:
+            return Response(DISABLED_PAGE, status=403, mimetype="text/html")
+        if result == LOCKED:
+            return Response("Too many wrong passwords. Try again later.", status=429, mimetype="text/plain")
+        if result != OK:
+            return Response("Password required.", status=401, mimetype="text/plain",
+                            headers={"WWW-Authenticate": REALM})
+        if request.method not in ("GET", "HEAD"):
             abort(403)
+        return None
 
     @app.after_request
     def headers(response):
@@ -1018,5 +1035,6 @@ def create_app(root, proxy="172.30.32.2", backup_controller=None):
     return app
 
 
-def viewer_server(root, backup_controller=None):
-    return create_server(create_app(root, backup_controller=backup_controller), host="0.0.0.0", port=8099, threads=8)
+def viewer_server(root, backup_controller=None, direct_password=""):
+    app = create_app(root, backup_controller=backup_controller, direct_password=direct_password)
+    return create_server(app, host="0.0.0.0", port=8099, threads=8)

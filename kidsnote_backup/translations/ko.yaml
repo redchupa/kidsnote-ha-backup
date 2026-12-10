@@ -47,3 +47,11 @@ configuration:
   notify_ha:
     name: "[선택] Home Assistant 이벤트 알림"
     description: 새 기록이 백업되면 Home Assistant에 kidsnote_backup_completed 이벤트를 전송합니다.
+  web_password:
+    name: "[선택] 외부 접속 비밀번호 (직접 포트용)"
+    description: >-
+      네트워크 포트(기본 28099)로 사이드바 없이 바로 열 때 묻는 비밀번호입니다(8자 이상, 아이디 칸은 아무거나).
+      비워두면 직접 접속은 꺼져 있고 사이드바(Ingress)만 동작합니다. 직접 접속은 보기 전용이라 설정 변경·동기화는 사이드바에서만 됩니다.
+      아이 사진이 들어 있으니 인터넷에 그대로 열지 말고, 집 안 네트워크나 VPN에서만 쓰세요.
+network:
+  8099/tcp: 웹 UI 직접 접속 (Ingress에는 필요 없음 · 외부 접속 비밀번호 필요)
