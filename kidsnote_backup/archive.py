@@ -773,6 +773,9 @@ class Archive:
             )
         center_since: dict[str, date | None] = {}
         center_classes: dict[str, str | None] = {}
+        # Every class a child belongs to, per center. Class-targeted notices are
+        # only returned when the class is passed as ``cls``.
+        center_class_sets: dict[str, set[str]] = {}
         for cid, iso in self._checkpoint["center_since"].items():
             if iso is None:
                 center_since[cid] = None
@@ -815,6 +818,8 @@ class Archive:
             for center_id, class_id in child_enrollments:
                 if class_id and not center_classes.get(center_id):
                     center_classes[center_id] = class_id
+                if class_id:
+                    center_class_sets.setdefault(center_id, set()).add(str(class_id))
                 previous = center_since.get(center_id)
                 if earliest_report is not None:
                     center_since[center_id] = (
@@ -861,6 +866,15 @@ class Archive:
                     f"{V1}/centers/{center_id}/notices/", root / "notices", "notices",
                     alternate="notices", since=since, collection_id=f"center:{center_id}:notices",
                 )
+                # Notices aimed at a single class are left out of the center-wide
+                # list; fetch them per class into the same folder (same ids dedupe).
+                for class_id in sorted(center_class_sets.get(center_id, ())):
+                    self.collection(
+                        f"{V1}/centers/{center_id}/notices/", root / "notices", "notices",
+                        alternate="notices", since=since,
+                        collection_id=f"center:{center_id}:cls:{class_id}:notices",
+                        cls=class_id, tz="Asia/Seoul",
+                    )
             if options["include_menus"]:
                 self.collection(
                     f"{V1}/centers/{center_id}/menu/", root / "menus", "menus",

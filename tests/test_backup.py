@@ -518,3 +518,32 @@ class BackupTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ClassNoticeTest(unittest.TestCase):
+    def test_class_notices_fetched_per_class(self):
+        """Class-targeted notices need ``cls``; the center-wide list stays too."""
+        from collections import defaultdict
+
+        from archive import Archive
+
+        calls = []
+
+        class FakeClient:
+            last_count = None
+
+            def items(self, path, *, alternate="", **params):
+                calls.append((path, params))
+                return iter(())
+
+        children = [
+            {"id": 1, "name": "a", "enrollment": [{"center": 10, "belong_to_class": 100}]},
+            {"id": 2, "name": "b", "enrollment": [{"center": 10, "belong_to_class": 200}]},
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            Archive(FakeClient(), Path(tmp), Event()).run(
+                children, defaultdict(bool, include_notices=True),
+            )
+        notice_calls = [p for path, p in calls if path.endswith("/centers/10/notices/")]
+        self.assertIn({}, notice_calls)
+        self.assertEqual(sorted(p["cls"] for p in notice_calls if "cls" in p), ["100", "200"])
